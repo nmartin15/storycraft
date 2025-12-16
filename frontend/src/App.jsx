@@ -296,6 +296,9 @@ function App() {
       const clientId = `client-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
       setProgressClientId(clientId);
       
+      // Small delay to ensure ProgressIndicator mounts and establishes SSE connection
+      await new Promise(resolve => setTimeout(resolve, 300));
+      
       try {
         const result = await generateAll(input, clientId);
         

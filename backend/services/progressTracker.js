@@ -14,29 +14,25 @@ class ProgressTracker {
    * @param {Object} response - Express response object for SSE
    */
   registerClient(clientId, response) {
-    // #region agent log
-    fetch('http://127.0.0.1:7242/ingest/b4fbc04d-5488-4785-a8c6-0e70fbb66388',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'progressTracker.js:16',message:'registerClient entry',data:{clientId,existingClients:this.clients.size},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'B'})}).catch(()=>{});
-    // #endregion
-    
-    // Set up SSE headers
+    console.log(`[ProgressTracker] Registering client: ${clientId}`);
+    // Set up SSE-specific headers (must be set before any writes)
+    // Note: CORS headers should be set by the route handler before calling this
     response.setHeader('Content-Type', 'text/event-stream');
-    response.setHeader('Cache-Control', 'no-cache');
+    response.setHeader('Cache-Control', 'no-cache, no-transform');
     response.setHeader('Connection', 'keep-alive');
-    response.setHeader('X-Accel-Buffering', 'no'); // Disable nginx buffering
+    // X-Accel-Buffering and Access-Control headers are set by route handler
 
+    // Flush headers immediately to establish connection
+    response.flushHeaders();
+    
     this.clients.set(clientId, response);
+    console.log(`[ProgressTracker] Client registered. Total clients: ${this.clients.size}`);
 
-    // Send initial connection message
-    this.send(clientId, {
-      type: 'connected',
-      message: 'Progress tracking started'
-    });
+    // Note: Connection confirmation is sent by the route handler
+    // to prevent race conditions and ensure immediate delivery
 
     // Handle client disconnect
     response.on('close', () => {
-      // #region agent log
-      fetch('http://127.0.0.1:7242/ingest/b4fbc04d-5488-4785-a8c6-0e70fbb66388',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'progressTracker.js:33',message:'Client disconnected',data:{clientId},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'B'})}).catch(()=>{});
-      // #endregion
       this.unregisterClient(clientId);
     });
   }
@@ -64,28 +60,18 @@ class ProgressTracker {
    */
   send(clientId, data) {
     const response = this.clients.get(clientId);
-    // #region agent log
-    fetch('http://127.0.0.1:7242/ingest/b4fbc04d-5488-4785-a8c6-0e70fbb66388',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'progressTracker.js:58',message:'send called',data:{clientId,hasResponse:!!response,dataType:data.type},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'B'})}).catch(()=>{});
-    // #endregion
     
     if (response) {
       try {
         const message = `data: ${JSON.stringify(data)}\n\n`;
         response.write(message);
-        // #region agent log
-        fetch('http://127.0.0.1:7242/ingest/b4fbc04d-5488-4785-a8c6-0e70fbb66388',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'progressTracker.js:63',message:'Message written successfully',data:{clientId,dataType:data.type},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'B'})}).catch(()=>{});
-        // #endregion
+        console.log(`[ProgressTracker] Sent ${data.type} to ${clientId}:`, data.progress !== undefined ? `${data.progress}%` : data.type);
       } catch (error) {
-        // #region agent log
-        fetch('http://127.0.0.1:7242/ingest/b4fbc04d-5488-4785-a8c6-0e70fbb66388',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'progressTracker.js:65',message:'Error writing message',data:{clientId,error:error.message,errorType:error.constructor.name},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'B'})}).catch(()=>{});
-        // #endregion
-        console.error(`Error sending progress to ${clientId}:`, error);
+        console.error(`[ProgressTracker] Error sending progress to ${clientId}:`, error);
         this.unregisterClient(clientId);
       }
     } else {
-      // #region agent log
-      fetch('http://127.0.0.1:7242/ingest/b4fbc04d-5488-4785-a8c6-0e70fbb66388',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'progressTracker.js:69',message:'No response object found for client',data:{clientId,activeClients:this.clients.size},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'B'})}).catch(()=>{});
-      // #endregion
+      console.warn(`[ProgressTracker] No SSE connection for clientId: ${clientId} (${this.clients.size} clients registered)`);
     }
   }
 
@@ -108,16 +94,14 @@ class ProgressTracker {
    * @param {string} status - Status message
    */
   sendFileProgress(clientId, fileType, current, total, status = 'Generating...') {
-    // #region agent log
-    fetch('http://127.0.0.1:7242/ingest/b4fbc04d-5488-4785-a8c6-0e70fbb66388',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'progressTracker.js:89',message:'sendFileProgress called',data:{clientId,fileType,current,total,hasClient:this.hasClient(clientId)},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'B'})}).catch(()=>{});
-    // #endregion
+    const progress = Math.round((current / total) * 100);
     
     this.send(clientId, {
       type: 'file_progress',
       fileType,
       current,
       total,
-      progress: Math.round((current / total) * 100),
+      progress,
       status,
       timestamp: Date.now()
     });
@@ -149,10 +133,6 @@ class ProgressTracker {
    * @param {Object} result - Final result
    */
   sendComplete(clientId, result) {
-    // #region agent log
-    fetch('http://127.0.0.1:7242/ingest/b4fbc04d-5488-4785-a8c6-0e70fbb66388',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'progressTracker.js:126',message:'sendComplete called',data:{clientId,hasClient:this.hasClient(clientId),resultFilesCount:result?.files?Object.keys(result.files).length:0},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'B'})}).catch(()=>{});
-    // #endregion
-    
     this.send(clientId, {
       type: 'complete',
       result,
@@ -182,6 +162,14 @@ class ProgressTracker {
    */
   hasClient(clientId) {
     return this.clients.has(clientId);
+  }
+
+  /**
+   * Get the number of active clients
+   * @returns {number}
+   */
+  getClientCount() {
+    return this.clients.size;
   }
 }
 

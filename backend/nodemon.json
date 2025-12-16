@@ -3,7 +3,8 @@
   "ext": "js,json",
   "ignore": ["node_modules", "frontend", "*.test.js", "*.spec.js"],
   "exec": "node server.js",
-  "delay": 0,
+  "delay": 3000,
+  "legacyWatch": true,
   "env": {
     "NODE_ENV": "development"
   },

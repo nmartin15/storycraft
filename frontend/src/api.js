@@ -172,16 +172,8 @@ export async function generateAll(input, clientId = null) {
  * Save a file
  */
 export async function saveFile(filename, content) {
-  // #region agent log
-  const sessionId = 'debug-session';
-  const runId = 'run1';
-  fetch('http://127.0.0.1:7242/ingest/b4fbc04d-5488-4785-a8c6-0e70fbb66388',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'api.js:100',message:'saveFile entry',data:{filename,contentLength:content?.length},timestamp:Date.now(),sessionId,runId,hypothesisId:'C'})}).catch(()=>{});
-  // #endregion
   
   try {
-    // #region agent log
-    fetch('http://127.0.0.1:7242/ingest/b4fbc04d-5488-4785-a8c6-0e70fbb66388',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'api.js:104',message:'Before fetch call',data:{filename},timestamp:Date.now(),sessionId,runId,hypothesisId:'C'})}).catch(()=>{});
-    // #endregion
     
     const response = await fetch(`${API_BASE}/files/save`, {
       method: 'POST',
@@ -191,43 +183,25 @@ export async function saveFile(filename, content) {
       body: JSON.stringify({ filename, content })
     });
     
-    // #region agent log
-    fetch('http://127.0.0.1:7242/ingest/b4fbc04d-5488-4785-a8c6-0e70fbb66388',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'api.js:115',message:'After fetch call',data:{filename,status:response.status,statusText:response.statusText,ok:response.ok},timestamp:Date.now(),sessionId,runId,hypothesisId:'C'})}).catch(()=>{});
-    // #endregion
     
     if (!response.ok) {
-      // #region agent log
-      fetch('http://127.0.0.1:7242/ingest/b4fbc04d-5488-4785-a8c6-0e70fbb66388',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'api.js:118',message:'Response not ok',data:{filename,status:response.status,statusText:response.statusText},timestamp:Date.now(),sessionId,runId,hypothesisId:'C'})}).catch(()=>{});
-      // #endregion
       
       let errorData;
       try {
         errorData = await response.json();
       } catch (e) {
-        // #region agent log
-        fetch('http://127.0.0.1:7242/ingest/b4fbc04d-5488-4785-a8c6-0e70fbb66388',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'api.js:124',message:'Failed to parse error response',data:{filename,status:response.status},timestamp:Date.now(),sessionId,runId,hypothesisId:'E'})}).catch(()=>{});
-        // #endregion
         throw new Error(`Server error: ${response.status} ${response.statusText}`);
       }
       
-      // #region agent log
-      fetch('http://127.0.0.1:7242/ingest/b4fbc04d-5488-4785-a8c6-0e70fbb66388',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'api.js:129',message:'Error response parsed',data:{filename,error:errorData.error,message:errorData.message},timestamp:Date.now(),sessionId,runId,hypothesisId:'E'})}).catch(()=>{});
-      // #endregion
       
       throw new Error(errorData.error || 'Failed to save file');
     }
     
     const result = await response.json();
     
-    // #region agent log
-    fetch('http://127.0.0.1:7242/ingest/b4fbc04d-5488-4785-a8c6-0e70fbb66388',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'api.js:137',message:'saveFile success',data:{filename,resultSuccess:result.success},timestamp:Date.now(),sessionId,runId,hypothesisId:'C'})}).catch(()=>{});
-    // #endregion
     
     return result;
   } catch (error) {
-    // #region agent log
-    fetch('http://127.0.0.1:7242/ingest/b4fbc04d-5488-4785-a8c6-0e70fbb66388',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'api.js:141',message:'saveFile error caught',data:{filename,error:error.message,errorType:error.constructor.name},timestamp:Date.now(),sessionId,runId,hypothesisId:'C'})}).catch(()=>{});
-    // #endregion
     throw error;
   }
 }

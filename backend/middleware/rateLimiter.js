@@ -111,10 +111,15 @@ function getUpgradeOptions(currentTier) {
   }));
 }
 
-// #region agent log
 // Cache limiters by tier to avoid creating new instances per request
+// IMPORTANT: All limiters must be created at app initialization, not during request handling
 const limiterCache = new Map();
-// #endregion
+
+// Pre-initialize all tier limiters at module load time (app initialization)
+// This ensures they're created before any requests are handled
+Object.keys(tierLimits).forEach(tier => {
+  limiterCache.set(tier, createTierLimiter(tier));
+});
 
 /**
  * Middleware to check user tier and apply appropriate limiter
@@ -135,25 +140,20 @@ export function tierBasedLimiter(req, res, next) {
   const userTier = req.headers['x-user-tier'] || 'free';
   
   // #region agent log
-  // HYPOTHESIS A: Rate limiter creates new instance per request, breaking rate limit tracking
   try {
-    const logEntry = JSON.stringify({location:'rateLimiter.js:127',message:limiterCache.has(userTier)?'Reusing cached limiter':'Creating new limiter instance',data:{userTier,limiterCacheSize:limiterCache.size},timestamp:Date.now(),sessionId,runId,hypothesisId:'A'}) + '\n';
+    const logEntry = JSON.stringify({location:'rateLimiter.js:127',message:'Using pre-initialized limiter',data:{userTier,limiterCacheSize:limiterCache.size},timestamp:Date.now(),sessionId,runId,hypothesisId:'A'}) + '\n';
     fs.appendFileSync(LOG_PATH, logEntry, 'utf8');
   } catch(e) {}
   // #endregion
   
-  // #region agent log
-  // FIX: Cache limiters by tier to maintain state across requests
-  let limiter = limiterCache.get(userTier);
+  // Get pre-initialized limiter from cache (all limiters created at app startup)
+  const limiter = limiterCache.get(userTier) || limiterCache.get('free');
+  
   if (!limiter) {
-    limiter = createTierLimiter(userTier);
-    limiterCache.set(userTier, limiter);
-    try {
-      const logEntry = JSON.stringify({location:'rateLimiter.js:137',message:'Cached new limiter',data:{userTier},timestamp:Date.now(),sessionId,runId,hypothesisId:'A'}) + '\n';
-      fs.appendFileSync(LOG_PATH, logEntry, 'utf8');
-    } catch(e) {}
+    // Fallback: should never happen since we pre-initialize all tiers
+    console.error(`[rateLimiter] No limiter found for tier: ${userTier}, using default`);
+    return defaultLimiter(req, res, next);
   }
-  // #endregion
   
   return limiter(req, res, next);
 }

@@ -622,6 +622,7 @@ router.post('/all', asyncHandler(async (req, res) => {
       options
     }, 'Starting async generation');
     
+    console.log(`[generate route] Starting async generation for clientId: ${clientId}`);
     generateAllFiles(input, clientId, options).catch(async (error) => {
       requestLogger.error({
         requestId,

@@ -13,29 +13,52 @@ export function ProgressIndicator({ clientId, onComplete, onError }) {
   const [isActive, setIsActive] = useState(false);
 
   useEffect(() => {
-    // #region agent log
-    fetch('http://127.0.0.1:7242/ingest/b4fbc04d-5488-4785-a8c6-0e70fbb66388',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ProgressIndicator.jsx:15',message:'ProgressIndicator effect triggered',data:{clientId,hasOnComplete:!!onComplete,hasOnError:!!onError},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'B'})}).catch(()=>{});
-    // #endregion
-    
     if (!clientId) return;
 
+    console.log('[ProgressIndicator] Setting up SSE connection for clientId:', clientId);
+    console.log('[ProgressIndicator] EventSource URL:', `/api/progress/${clientId}`);
     setIsActive(true);
     const eventSource = new EventSource(`/api/progress/${clientId}`);
-    
-    // #region agent log
-    fetch('http://127.0.0.1:7242/ingest/b4fbc04d-5488-4785-a8c6-0e70fbb66388',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ProgressIndicator.jsx:19',message:'EventSource created',data:{clientId,readyState:eventSource.readyState},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'B'})}).catch(()=>{});
-    // #endregion
 
-    eventSource.onmessage = (event) => {
-      // #region agent log
-      fetch('http://127.0.0.1:7242/ingest/b4fbc04d-5488-4785-a8c6-0e70fbb66388',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ProgressIndicator.jsx:21',message:'EventSource message received',data:{eventDataLength:event.data?.length},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'B'})}).catch(()=>{});
-      // #endregion
+    eventSource.onopen = () => {
+      console.log('[ProgressIndicator] SSE connection opened, readyState:', eventSource.readyState);
+    };
+    
+    // Listen for 'connected' event (sent immediately by server)
+    eventSource.addEventListener('connected', (event) => {
       try {
         const data = JSON.parse(event.data);
+        console.log('[ProgressIndicator] SSE connected event received:', data);
+        setProgress(prev => ({ ...prev, status: 'Connected...' }));
+      } catch (error) {
+        console.error('[ProgressIndicator] Error parsing connected event:', error);
+      }
+    });
+    
+    // Log initial readyState
+    console.log('[ProgressIndicator] EventSource created, initial readyState:', eventSource.readyState);
+    
+    // Check readyState after a short delay
+    setTimeout(() => {
+      console.log('[ProgressIndicator] EventSource readyState after 100ms:', eventSource.readyState);
+      if (eventSource.readyState === EventSource.CONNECTING) {
+        console.log('[ProgressIndicator] Still connecting...');
+      } else if (eventSource.readyState === EventSource.OPEN) {
+        console.log('[ProgressIndicator] Connection is open!');
+      } else if (eventSource.readyState === EventSource.CLOSED) {
+        console.log('[ProgressIndicator] Connection is closed!');
+      }
+    }, 100);
+
+    eventSource.onmessage = (event) => {
+      try {
+        console.log('[ProgressIndicator] Received message:', event.data);
+        const data = JSON.parse(event.data);
+        console.log('[ProgressIndicator] Parsed data:', data);
         
-        if (data.type === 'connected') {
-          setProgress(prev => ({ ...prev, status: 'Connected...' }));
-        } else if (data.type === 'file_progress') {
+        // Note: 'connected' event is handled by addEventListener above
+        if (data.type === 'file_progress') {
+          console.log('[ProgressIndicator] File progress:', data.progress + '%', data.current + '/' + data.total);
           setProgress({
             fileType: data.fileType,
             current: data.current,
@@ -54,9 +77,6 @@ export function ProgressIndicator({ clientId, onComplete, onError }) {
             type: 'scene'
           });
         } else if (data.type === 'complete') {
-          // #region agent log
-          fetch('http://127.0.0.1:7242/ingest/b4fbc04d-5488-4785-a8c6-0e70fbb66388',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ProgressIndicator.jsx:45',message:'Complete message received',data:{hasResult:!!data.result,resultFilesCount:data.result?.files?Object.keys(data.result.files).length:0,hasOnComplete:!!onComplete},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'B'})}).catch(()=>{});
-          // #endregion
           setProgress(prev => ({ ...prev, progress: 100, status: 'Complete!' }));
           setIsActive(false);
           eventSource.close();
@@ -64,9 +84,6 @@ export function ProgressIndicator({ clientId, onComplete, onError }) {
             onComplete(data.result);
           }
         } else if (data.type === 'error') {
-          // #region agent log
-          fetch('http://127.0.0.1:7242/ingest/b4fbc04d-5488-4785-a8c6-0e70fbb66388',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ProgressIndicator.jsx:52',message:'Error message received',data:{error:data.error,hasOnError:!!onError},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'B'})}).catch(()=>{});
-          // #endregion
           setIsActive(false);
           eventSource.close();
           if (onError) {
@@ -79,21 +96,26 @@ export function ProgressIndicator({ clientId, onComplete, onError }) {
     };
 
     eventSource.onerror = (error) => {
-      // #region agent log
-      fetch('http://127.0.0.1:7242/ingest/b4fbc04d-5488-4785-a8c6-0e70fbb66388',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ProgressIndicator.jsx:64',message:'EventSource error',data:{readyState:eventSource.readyState,hasOnError:!!onError},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'B'})}).catch(()=>{});
-      // #endregion
-      console.error('EventSource error:', error);
-      setIsActive(false);
-      eventSource.close();
-      if (onError) {
-        onError('Connection lost. Please try again.');
+      console.error('[ProgressIndicator] EventSource error:', error);
+      console.error('[ProgressIndicator] EventSource readyState:', eventSource.readyState);
+      
+      // EventSource will automatically retry (we set retry: 3000 on server)
+      // Only close and call onError if connection is permanently closed
+      if (eventSource.readyState === EventSource.CLOSED) {
+        console.warn('[ProgressIndicator] Connection permanently closed, not retrying');
+        setIsActive(false);
+        eventSource.close();
+        if (onError) {
+          onError('Connection lost. The server may have restarted. Please try generating again.');
+        }
+      } else {
+        // Connection is in CONNECTING state - EventSource will retry automatically
+        console.log('[ProgressIndicator] Connection error, EventSource will retry automatically...');
+        setProgress(prev => ({ ...prev, status: 'Reconnecting...' }));
       }
     };
 
     return () => {
-      // #region agent log
-      fetch('http://127.0.0.1:7242/ingest/b4fbc04d-5488-4785-a8c6-0e70fbb66388',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ProgressIndicator.jsx:73',message:'ProgressIndicator cleanup',data:{clientId,readyState:eventSource.readyState},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'B'})}).catch(()=>{});
-      // #endregion
       eventSource.close();
     };
   }, [clientId, onComplete, onError]);

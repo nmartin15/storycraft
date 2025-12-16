@@ -17,10 +17,6 @@ export function MarkdownEditor({ content, onContentChange, onSave, filename, onR
 
   // Auto-save functionality
   useEffect(() => {
-    // #region agent log
-    fetch('http://127.0.0.1:7242/ingest/b4fbc04d-5488-4785-a8c6-0e70fbb66388',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'MarkdownEditor.jsx:18',message:'Auto-save effect triggered',data:{editedContentLength:editedContent?.length,lastSavedLength:lastSavedContentRef.current?.length,filename,hasOnSave:!!onSave},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'A'})}).catch(()=>{});
-    // #endregion
-    
     // Clear any existing timer
     if (autoSaveTimerRef.current) {
       clearTimeout(autoSaveTimerRef.current);
@@ -28,9 +24,6 @@ export function MarkdownEditor({ content, onContentChange, onSave, filename, onR
 
     // Don't auto-save if content hasn't changed
     if (editedContent === lastSavedContentRef.current) {
-      // #region agent log
-      fetch('http://127.0.0.1:7242/ingest/b4fbc04d-5488-4785-a8c6-0e70fbb66388',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'MarkdownEditor.jsx:25',message:'Content unchanged, skipping auto-save',data:{editedContentLength:editedContent?.length},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'A'})}).catch(()=>{});
-      // #endregion
       setSaveStatus('saved');
       return;
     }
@@ -45,34 +38,18 @@ export function MarkdownEditor({ content, onContentChange, onSave, filename, onR
     const currentOnSave = onSave;
     
     autoSaveTimerRef.current = setTimeout(async () => {
-      // #region agent log
-      fetch('http://127.0.0.1:7242/ingest/b4fbc04d-5488-4785-a8c6-0e70fbb66388',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'MarkdownEditor.jsx:41',message:'Auto-save timer fired',data:{currentFilename,hasCurrentOnSave:!!currentOnSave,currentContentLength:currentContent?.length,lastSavedLength:lastSavedContentRef.current?.length},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'A'})}).catch(()=>{});
-      // #endregion
-      
       // Check if content still changed
       if (currentContent === lastSavedContentRef.current) {
-        // #region agent log
-        fetch('http://127.0.0.1:7242/ingest/b4fbc04d-5488-4785-a8c6-0e70fbb66388',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'MarkdownEditor.jsx:45',message:'Content unchanged at timer execution',data:{},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'A'})}).catch(()=>{});
-        // #endregion
         setSaveStatus('saved');
         return;
       }
 
       setSaveStatus('saving');
       try {
-        // #region agent log
-        fetch('http://127.0.0.1:7242/ingest/b4fbc04d-5488-4785-a8c6-0e70fbb66388',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'MarkdownEditor.jsx:52',message:'Before onSave call in timer',data:{currentFilename,contentLength:currentContent?.length},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'A'})}).catch(()=>{});
-        // #endregion
         await currentOnSave(currentFilename, currentContent);
-        // #region agent log
-        fetch('http://127.0.0.1:7242/ingest/b4fbc04d-5488-4785-a8c6-0e70fbb66388',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'MarkdownEditor.jsx:55',message:'After onSave call success in timer',data:{currentFilename},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'A'})}).catch(()=>{});
-        // #endregion
         lastSavedContentRef.current = currentContent;
         setSaveStatus('saved');
       } catch (error) {
-        // #region agent log
-        fetch('http://127.0.0.1:7242/ingest/b4fbc04d-5488-4785-a8c6-0e70fbb66388',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'MarkdownEditor.jsx:59',message:'Auto-save error in timer',data:{error:error.message,errorType:error.constructor.name,currentFilename},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'A'})}).catch(()=>{});
-        // #endregion
         console.error('Auto-save failed:', error);
         setSaveStatus('unsaved');
       }
@@ -87,33 +64,17 @@ export function MarkdownEditor({ content, onContentChange, onSave, filename, onR
   }, [editedContent, filename, onSave]);
 
   const handleAutoSave = async () => {
-    // #region agent log
-    fetch('http://127.0.0.1:7242/ingest/b4fbc04d-5488-4785-a8c6-0e70fbb66388',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'MarkdownEditor.jsx:46',message:'handleAutoSave entry',data:{filename,hasOnSave:!!onSave,editedContentLength:editedContent?.length,lastSavedLength:lastSavedContentRef.current?.length},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'A'})}).catch(()=>{});
-    // #endregion
-    
     if (editedContent === lastSavedContentRef.current) {
-      // #region agent log
-      fetch('http://127.0.0.1:7242/ingest/b4fbc04d-5488-4785-a8c6-0e70fbb66388',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'MarkdownEditor.jsx:48',message:'Content unchanged in handleAutoSave',data:{},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'A'})}).catch(()=>{});
-      // #endregion
       setSaveStatus('saved');
       return;
     }
 
     setSaveStatus('saving');
     try {
-      // #region agent log
-      fetch('http://127.0.0.1:7242/ingest/b4fbc04d-5488-4785-a8c6-0e70fbb66388',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'MarkdownEditor.jsx:54',message:'Before onSave call',data:{filename,contentLength:editedContent?.length},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'A'})}).catch(()=>{});
-      // #endregion
       await onSave(filename, editedContent);
-      // #region agent log
-      fetch('http://127.0.0.1:7242/ingest/b4fbc04d-5488-4785-a8c6-0e70fbb66388',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'MarkdownEditor.jsx:56',message:'After onSave call success',data:{filename},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'A'})}).catch(()=>{});
-      // #endregion
       lastSavedContentRef.current = editedContent;
       setSaveStatus('saved');
     } catch (error) {
-      // #region agent log
-      fetch('http://127.0.0.1:7242/ingest/b4fbc04d-5488-4785-a8c6-0e70fbb66388',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'MarkdownEditor.jsx:59',message:'Auto-save error',data:{error:error.message,errorType:error.constructor.name,filename},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'A'})}).catch(()=>{});
-      // #endregion
       console.error('Auto-save failed:', error);
       setSaveStatus('unsaved');
     }

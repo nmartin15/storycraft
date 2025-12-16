@@ -18,14 +18,28 @@ export default defineConfig({
       '/api': {
         target: 'http://localhost:3001',
         changeOrigin: true,
-        secure: false, // Allow self-signed certificates if needed
-        ws: true, // Enable WebSocket proxying if needed
+        secure: false,
+        ws: true,
+        // Critical for SSE: don't buffer streaming responses
+        buffer: false,
         configure: (proxy, _options) => {
           proxy.on('error', (err, _req, _res) => {
             console.log('Proxy error:', err);
           });
           proxy.on('proxyReq', (proxyReq, req, _res) => {
-            console.log(`Proxying ${req.method} ${req.url} to http://localhost:3001${req.url}`);
+            if (req.url && req.url.includes('/progress/')) {
+              console.log(`[Proxy] SSE request: ${req.method} ${req.url}`);
+            }
+          });
+          proxy.on('proxyRes', (proxyRes, req, res) => {
+            // For SSE endpoints, ensure streaming is enabled
+            if (req.url && req.url.includes('/progress/')) {
+              console.log('[Proxy] SSE response detected, ensuring streaming');
+              // Remove any buffering headers
+              delete proxyRes.headers['content-encoding'];
+              // Ensure connection stays alive
+              proxyRes.headers['connection'] = 'keep-alive';
+            }
           });
         }
       }

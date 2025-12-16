@@ -7,6 +7,7 @@ import apiRoutes from './routes/index.js';
 import { setupStaticServing } from './utils/staticServer.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { createPinoHttpMiddleware } from './middleware/pinoHttp.js';
+import { validateSSEConfig } from './utils/validateSSEConfig.js';
 import logger from './services/pinoLogger.js';
 
 // Validate environment at startup
@@ -24,10 +25,31 @@ const app = express();
 // ============================================================================
 
 // Helmet for security headers
-app.use(helmet({
-  contentSecurityPolicy: isProduction ? undefined : false, // Disable in dev for easier debugging
+// In development, completely disable CSP to avoid blocking dev tools and eval
+// In production, use a permissive CSP that allows necessary features
+const helmetConfig = {
+  contentSecurityPolicy: false, // Always disable CSP for now (can be re-enabled in production if needed)
   crossOriginEmbedderPolicy: false // Allow embedding if needed
-}));
+};
+
+// Only apply CSP in production if explicitly enabled
+if (isProduction && process.env.ENABLE_CSP === 'true') {
+  helmetConfig.contentSecurityPolicy = {
+    directives: {
+      defaultSrc: ["'self'"],
+      scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'"], // Allow eval for build tools
+      styleSrc: ["'self'", "'unsafe-inline'"],
+      imgSrc: ["'self'", "data:", "https:"],
+      connectSrc: ["'self'", "ws:", "wss:", "http://localhost:*"], // Allow WebSocket and SSE
+      fontSrc: ["'self'", "data:"],
+      objectSrc: ["'none'"],
+      mediaSrc: ["'self'"],
+      frameSrc: ["'none'"],
+    },
+  };
+}
+
+app.use(helmet(helmetConfig));
 
 // CORS configuration - enforce explicit origins in production
 app.use(cors({
@@ -40,16 +62,34 @@ app.use(cors({
 // ============================================================================
 
 // Compression for response performance
-app.use(compression());
+// Exclude SSE endpoints from compression (compression buffers responses, breaking SSE)
+const compressionMiddleware = compression({
+  filter: (req, res) => {
+    // Don't compress SSE endpoints
+    if (req.path && req.path.startsWith('/api/progress')) {
+      return false;
+    }
+    // Use default compression filter for other routes
+    return compression.filter(req, res);
+  }
+});
+app.use(compressionMiddleware);
 
 // ============================================================================
 // Observability Middleware
 // ============================================================================
 
 // Structured logging with request IDs (replaces morgan)
+// Exclude SSE endpoints from HTTP logging (pino-http can interfere with streaming)
 const [requestIdMiddleware, pinoHttpMiddleware] = createPinoHttpMiddleware();
 app.use(requestIdMiddleware);
-app.use(pinoHttpMiddleware);
+app.use((req, res, next) => {
+  // Skip pino-http for SSE endpoints to avoid interfering with streaming
+  if (req.path.startsWith('/api/progress')) {
+    return next();
+  }
+  return pinoHttpMiddleware(req, res, next);
+});
 
 // ============================================================================
 // Body Parsing
@@ -63,7 +103,13 @@ app.use(express.text({ type: 'text/plain', limit: '10mb' }));
 // ============================================================================
 
 // Mount all API routes at once
-app.use('/api', apiRoutes);
+app.use('/api', (req, res, next) => {
+  // Log all API requests for debugging
+  if (req.path.startsWith('/progress')) {
+    console.log(`[SERVER] 🔍 API request: ${req.method} ${req.path} (from ${req.ip})`);
+  }
+  next();
+}, apiRoutes);
 
 // ============================================================================
 // Static Frontend Serving
@@ -184,6 +230,9 @@ process.once('unhandledRejection', (reason, promise) => {
   logger.fatal({ err: reason, promise }, '❌ Unhandled Rejection');
   setTimeout(() => gracefulShutdown('unhandledRejection'), 1000);
 });
+
+// Validate SSE configuration before starting
+validateSSEConfig(app);
 
 // Start the server
 startServer();

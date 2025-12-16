@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SSE Simple Test</title>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 20px; }
+    button { padding: 10px 20px; margin: 5px; font-size: 16px; }
+    #log { background: #1e1e1e; color: #d4d4d4; padding: 15px; border-radius: 4px; font-family: monospace; max-height: 400px; overflow-y: auto; }
+    .success { color: #4CAF50; }
+    .error { color: #f44336; }
+    .info { color: #2196F3; }
+  </style>
+</head>
+<body>
+  <h1>SSE Simple Test</h1>
+  <button onclick="testSSE()">Test SSE Connection</button>
+  <div id="log"></div>
+
+  <script>
+    const BACKEND_URL = window.location.origin.includes('3000') 
+      ? 'http://localhost:3001' 
+      : window.location.origin;
+    const SSE_ENDPOINT = `${BACKEND_URL}/api/progress`;
+
+    function log(message, type = 'info') {
+      const logDiv = document.getElementById('log');
+      const entry = document.createElement('div');
+      entry.className = type;
+      entry.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+      logDiv.appendChild(entry);
+      logDiv.scrollTop = logDiv.scrollHeight;
+      console.log(message);
+    }
+
+    function testSSE() {
+      const clientId = `test-${Date.now()}`;
+      const url = `${SSE_ENDPOINT}/${clientId}`;
+      
+      log(`Testing SSE: ${url}`, 'info');
+      log(`Backend URL: ${BACKEND_URL}`, 'info');
+      
+      const es = new EventSource(url);
+      
+      es.onopen = () => {
+        log(`✅ Connection opened! ReadyState: ${es.readyState}`, 'success');
+      };
+      
+      es.onmessage = (event) => {
+        try {
+          const data = JSON.parse(event.data);
+          log(`📨 Message: ${data.type}`, 'success');
+          log(`   Data: ${JSON.stringify(data)}`, 'info');
+        } catch (e) {
+          log(`⚠️ Parse error: ${e.message}`, 'error');
+        }
+      };
+      
+      es.onerror = (error) => {
+        log(`❌ Error: ReadyState: ${es.readyState}`, 'error');
+        if (es.readyState === EventSource.CLOSED) {
+          log('Connection closed', 'error');
+          es.close();
+        }
+      };
+      
+      setTimeout(() => {
+        es.close();
+        log('Test completed (5 second timeout)', 'info');
+      }, 5000);
+    }
+  </script>
+</body>
+</html>
+
