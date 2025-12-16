@@ -1,0 +1,20 @@
+{
+  "name": "story-builder",
+  "version": "1.0.0",
+  "description": "Story Builder - Transform freeform story input into conflict-embedded Markdown files",
+  "type": "module",
+  "scripts": {
+    "install:all": "npm install && cd backend && npm install && cd ../frontend && npm install",
+    "dev": "cd backend && npm run dev",
+    "build": "cd frontend && npm run build",
+    "build:frontend": "cd frontend && npm run build",
+    "start": "cd backend && npm start",
+    "start:full": "cd backend && npm run start:full",
+    "postinstall": "echo 'Run npm run install:all to install all dependencies'"
+  },
+  "keywords": ["story", "writing", "markdown", "ai"],
+  "author": "",
+  "license": "ISC",
+  "private": true
+}
+

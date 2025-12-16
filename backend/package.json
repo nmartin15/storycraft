@@ -1,0 +1,55 @@
+{
+  "name": "story-builder-backend",
+  "version": "1.0.0",
+  "description": "Backend API for story builder application",
+  "main": "server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "npx concurrently -n \"BUILD,SERVER\" -c \"cyan,magenta\" \"npm run build:watch\" \"npm run server:watch\"",
+    "server:watch": "npx nodemon --verbose",
+    "build-frontend": "cd ../frontend && npm run build",
+    "build:watch": "cd ../frontend && npm run build:watch",
+    "start:full": "npm run build-frontend && npm start",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.9.0",
+    "archiver": "^7.0.1",
+    "compression": "^1.7.4",
+    "cors": "^2.8.5",
+    "dotenv": "^16.3.1",
+    "express": "^4.18.2",
+    "express-async-handler": "^1.2.0",
+    "express-rate-limit": "^7.1.5",
+    "fs-extra": "^11.2.0",
+    "helmet": "^7.1.0",
+    "morgan": "^1.10.0",
+    "openai": "^4.20.0",
+    "pdfkit": "^0.14.0",
+    "pino": "^8.17.2",
+    "pino-http": "^8.5.0",
+    "pino-pretty": "^10.3.1"
+  },
+  "devDependencies": {
+    "@vitest/coverage-v8": "^1.0.0",
+    "concurrently": "^8.2.2",
+    "eslint": "^8.57.0",
+    "nodemon": "^3.0.2",
+    "prettier": "^3.2.5",
+    "vitest": "^1.0.0"
+  },
+  "keywords": [
+    "story",
+    "writing",
+    "markdown"
+  ],
+  "author": "",
+  "license": "ISC"
+}

@@ -1,0 +1,258 @@
+.validation-panel {
+  background: var(--bg-secondary, #f5f5f5);
+  border: 1px solid var(--border, #ddd);
+  border-radius: 8px;
+  padding: 1rem;
+  margin: 1rem 0;
+}
+
+.validation-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+  cursor: pointer;
+  user-select: none;
+  padding: 0.5rem;
+  border-radius: 6px;
+  transition: background 0.2s;
+}
+
+.validation-header:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.validation-header h3 {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.collapse-toggle {
+  background: transparent;
+  border: none;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  cursor: pointer;
+  padding: 0.25rem 0.5rem;
+  border-radius: 4px;
+  transition: all 0.2s;
+  min-width: 32px;
+  min-height: 32px;
+}
+
+.collapse-toggle:hover {
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+}
+
+.validate-btn {
+  background: var(--primary, #007bff);
+  color: white;
+  border: none;
+  padding: 0.5rem 1rem;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.9rem;
+  transition: background 0.2s;
+}
+
+.validate-btn:hover:not(:disabled) {
+  background: var(--primary-dark, #0056b3);
+}
+
+.validate-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.validation-status {
+  padding: 0.25rem 0.75rem;
+  border-radius: 4px;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.validation-status.valid {
+  background: #d4edda;
+  color: #155724;
+}
+
+.validation-status.invalid {
+  background: #f8d7da;
+  color: #721c24;
+}
+
+.validation-error {
+  background: #f8d7da;
+  color: #721c24;
+  padding: 0.75rem;
+  border-radius: 4px;
+  margin: 0.5rem 0;
+}
+
+.validation-results {
+  margin-top: 1rem;
+}
+
+.validation-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 1rem;
+  margin-bottom: 1rem;
+  padding: 1rem;
+  background: white;
+  border-radius: 4px;
+}
+
+.summary-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.summary-item .label {
+  font-size: 0.85rem;
+  color: #666;
+  font-weight: 500;
+}
+
+.summary-item .value {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.summary-item .value.error {
+  color: #dc3545;
+}
+
+.summary-item .value.warning {
+  color: #ffc107;
+}
+
+.validation-details {
+  margin-top: 1rem;
+  padding: 1rem;
+  background: white;
+  border-radius: 4px;
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.issues-section,
+.warnings-section {
+  margin-bottom: 1.5rem;
+}
+
+.issues-section h4,
+.warnings-section h4 {
+  margin: 0 0 0.75rem 0;
+  font-size: 1rem;
+  color: #333;
+}
+
+.issues-section ul,
+.warnings-section ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.issue-item,
+.warning-item {
+  padding: 0.75rem;
+  margin-bottom: 0.5rem;
+  border-radius: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.issue-item {
+  background: #fff5f5;
+  border-left: 3px solid #dc3545;
+}
+
+.warning-item {
+  background: #fffbf0;
+  border-left: 3px solid #ffc107;
+}
+
+.issue-file,
+.warning-file {
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: #666;
+}
+
+.issue-message,
+.warning-message {
+  font-size: 0.9rem;
+  color: #333;
+}
+
+.validation-success {
+  padding: 1rem;
+  background: #d4edda;
+  color: #155724;
+  border-radius: 4px;
+  text-align: center;
+  font-weight: 500;
+}
+
+.toggle-details-btn {
+  margin-top: 1rem;
+  background: transparent;
+  border: 1px solid var(--border, #ddd);
+  padding: 0.5rem 1rem;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.9rem;
+  color: #666;
+  transition: all 0.2s;
+}
+
+.toggle-details-btn:hover {
+  background: var(--bg-secondary, #f5f5f5);
+  color: #333;
+}
+
+/* Mobile optimizations */
+@media (max-width: 768px) {
+  .validation-panel {
+    padding: 1rem;
+    margin: 0.75rem 0;
+  }
+  
+  .validate-btn {
+    width: 100%;
+    padding: 1rem;
+    font-size: 1rem;
+    min-height: 48px; /* Better touch target */
+    margin-bottom: 1rem;
+  }
+  
+  .validation-summary {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.75rem;
+    padding: 0.75rem;
+  }
+  
+  .validation-details {
+    max-height: 300px;
+    padding: 0.75rem;
+  }
+  
+  .collapse-toggle {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  
+  .toggle-details-btn {
+    width: 100%;
+    padding: 0.75rem;
+    min-height: 44px;
+  }
+}
+

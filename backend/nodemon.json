@@ -1,0 +1,14 @@
+{
+  "watch": ["server.js", "routes", "services", "middleware", "utils", "envConfig.js"],
+  "ext": "js,json",
+  "ignore": ["node_modules", "frontend", "*.test.js", "*.spec.js"],
+  "exec": "node server.js",
+  "delay": 0,
+  "env": {
+    "NODE_ENV": "development"
+  },
+  "restartable": "rs",
+  "colours": true,
+  "signal": "SIGTERM",
+  "verbose": false
+}
